@@ -1,6 +1,6 @@
 /** Direcciones y datos estructurados. */
 import { ajustes, categoriaDe, descripcionProducto, descripcionSitio } from './catalogo';
-import { clip, lowestPrice, type Producto } from './texto';
+import { clip, fullName, lowestPrice, type Producto } from './texto';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -28,7 +28,7 @@ export function storeSchema() {
 export function productSchema(p: Producto, images: string[]) {
   const price = lowestPrice(p);
   return compact({
-    '@type': 'Product', name: p.nombre, description: clip(p.descripcion || descripcionProducto(p), 900), sku: p.id,
+    '@type': 'Product', name: fullName(p), description: clip(p.descripcion || descripcionProducto(p), 900), sku: p.id,
     brand: p.marca && { '@type': 'Brand', name: p.marca }, category: categoriaDe(p)?.nombre,
     image: images.map(absoluteFrom),
     offers: price === null ? null : {

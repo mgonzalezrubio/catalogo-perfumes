@@ -7,7 +7,7 @@ import ajustesJson from '../../contenido/ajustes.json';
 import categoriasJson from '../../contenido/categorias.json';
 import productosJson from '../../contenido/productos.json';
 import { hasPhoto } from './fotos';
-import { clip, lowestPrice, notesOf, pesos, plain, type Categoria, type Producto } from './texto';
+import { clip, fullName, lowestPrice, notesOf, pesos, plain, type Categoria, type Producto } from './texto';
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'solo minúsculas, números y guiones');
 const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'debe ser un color como #7a2e5d');
@@ -31,12 +31,13 @@ const Ajustes = z.object({
   envios: texto,
   logo: texto,
   aviso: texto,
+  pregunta: texto,
   titulo: z.string().min(1),
   bajada: texto,
   colorFondo: color,
   colorTexto: color,
   colorBotones: color,
-  letra: z.enum(['bodoni', 'marcellus', 'syne']).default('bodoni'),
+  letra: z.enum(['bodoni', 'cinzel', 'marcellus', 'syne']).default('bodoni'),
   rocio: z.boolean().default(true),
   aromaDeHoy: z.boolean().default(true),
   aromaIdeal: z.boolean().default(true),
@@ -109,11 +110,11 @@ const conFoto = productos.filter((p) => p.fotos.length > 0 && !p.agotado);
 export const destacados = [...conFoto].sort((a, b) => Number(b.destacado) - Number(a.destacado)).slice(0, 6);
 export const hayAromaDeHoy = ajustes.aromaDeHoy && conFoto.length >= 3;
 
-export const distinct = (key: 'para' | 'familia' | 'ocasion') =>
+export const distinct = (key: 'para' | 'familia' | 'ocasion' | 'marca' | 'categoria') =>
   [...new Set(productos.map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 
 /** Las preguntas solo tienen sentido si los perfumes traen datos con los que comparar. */
-export const hayAromaIdeal = ajustes.aromaIdeal && (['para', 'familia', 'ocasion'] as const).filter((key) => distinct(key).length > 1).length >= 2;
+export const hayAromaIdeal = ajustes.aromaIdeal && (['para', 'categoria', 'familia', 'ocasion'] as const).filter((key) => distinct(key).length > 1).length >= 2;
 
 export function notasPopulares(limit = 28): { nota: string; total: number; talla: number }[] {
   const count = new Map<string, { nota: string; total: number }>();
@@ -132,7 +133,7 @@ export function notasPopulares(limit = 28): { nota: string; total: number; talla
 
 export function relacionados(p: Producto, limit = 4): Producto[] {
   const score = (o: Producto) =>
-    (o.familia && o.familia === p.familia ? 3 : 0) + (o.categoria === p.categoria ? 2 : 0) + (o.para && o.para === p.para ? 1 : 0) - (o.agotado ? 10 : 0);
+    (o.familia && o.familia === p.familia ? 3 : 0) + (o.categoria === p.categoria ? 2 : 0) + (o.para && o.para === p.para ? 1 : 0) + (o.marca && o.marca === p.marca ? 1.5 : 0) - (o.agotado ? 10 : 0);
   return productos.filter((o) => o.id !== p.id).sort((a, b) => score(b) - score(a)).slice(0, limit);
 }
 
@@ -142,8 +143,7 @@ export const tituloSitio = ajustes.seoTitulo || [ajustes.nombre, ajustes.lema].f
 export const descripcionSitio = ajustes.seoDescripcion || clip(`${ajustes.bajada || `Catálogo de ${ajustes.nombre}. ${ajustes.titulo}.`} Pide por WhatsApp.`, 158);
 
 export function tituloProducto(p: Producto): string {
-  const marca = p.marca && !plain(p.nombre).includes(plain(p.marca)) ? ` ${p.marca}` : '';
-  return `${p.seoTitulo || clip(p.nombre + marca, 48)} | ${ajustes.nombre}`;
+  return `${p.seoTitulo || clip(fullName(p), 48)} | ${ajustes.nombre}`;
 }
 
 export function descripcionProducto(p: Producto): string {
@@ -151,9 +151,10 @@ export function descripcionProducto(p: Producto): string {
   const notas = notesOf(p).slice(0, 4).join(', ').toLowerCase();
   const price = lowestPrice(p);
   return clip([
-    p.frase || p.descripcion || `${p.nombre} en ${ajustes.nombre}.`,
+    `${fullName(p)}${p.para && !plain(p.nombre).includes('para ') ? (p.para === 'Unisex' ? ' unisex' : ` para ${p.para.toLowerCase()}`) : ''}.`,
+    p.frase || p.descripcion || ajustes.lema && `${ajustes.lema}.`,
     notas && `Notas de ${notas}.`,
-    price !== null && `Desde ${pesos(price)}.`,
+    price !== null && `${p.presentaciones.length > 1 ? 'Desde' : 'Precio:'} ${pesos(price)}.`,
     'Pídelo por WhatsApp.',
   ].filter(Boolean).join(' ').replace(/([^.!?])\s+(Notas de|Desde \$|Pídelo)/g, '$1. $2'), 158);
 }

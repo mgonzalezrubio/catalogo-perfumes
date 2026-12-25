@@ -78,7 +78,7 @@ if (listing) {
   const search = $('.top__search').elements.q;
   const home = listing.dataset.category;
   const params = new URLSearchParams(location.search);
-  const filters = { q: params.get('q') ?? '', nota: params.get('nota') ?? '', categoria: home, para: params.get('para') ?? '', familia: params.get('familia') ?? '', orden: params.get('orden') ?? '' };
+  const filters = { q: params.get('q') ?? '', nota: params.get('nota') ?? '', categoria: home, para: params.get('para') ?? '', familia: params.get('familia') ?? '', marca: params.get('marca') ?? '', orden: params.get('orden') ?? '' };
   let shown = Number(listing.dataset.shown);
   let autoPages = 0;
   let deckRequest;
@@ -104,7 +104,7 @@ if (listing) {
     const words = plain(filters.q).split(/\s+/).filter(Boolean);
     const nota = plain(filters.nota);
     const list = products.filter((p) => (!filters.categoria || p.categoria === filters.categoria)
-      && (!filters.para || p.para === filters.para) && (!filters.familia || p.familia === filters.familia)
+      && (!filters.para || p.para === filters.para) && (!filters.familia || p.familia === filters.familia) && (!filters.marca || p.marca === filters.marca)
       && (!nota || p.notas.includes(nota)) && words.every((word) => p.buscar.includes(word)));
     return SORTS[filters.orden] ? list.sort(SORTS[filters.orden]) : list;
   }
@@ -137,7 +137,7 @@ if (listing) {
       shown = Math.min(shown + POR_PAGINA, list.length);
       autoPages = automatic ? autoPages + 1 : 0;
       more.hidden = shown >= list.length;
-      more.textContent = 'Ver más perfumes';
+      more.textContent = 'Ver más';
       if (!automatic) first?.focus({ preventScroll: true });
       more.ariaBusy = 'false';
       watchMore();
@@ -146,6 +146,13 @@ if (listing) {
       more.textContent = 'No se pudo cargar. Tocar para reintentar';
       more.ariaBusy = 'false';
     }
+  }
+
+  /** Si no hay resultados, la pregunta por WhatsApp ya lleva lo que la persona estaba buscando. */
+  const ask = $('[data-ask]', listing);
+  function drawAsk() {
+    const wanted = filters.q || filters.nota || filters.marca;
+    if (ask) ask.href = `https://wa.me/${document.body.dataset.whatsapp}?text=${encodeURIComponent(wanted ? `Hola, ¿tienen «${wanted}»?` : 'Hola, busco un perfume que no veo en el catálogo.')}`;
   }
 
   function address() {
@@ -184,9 +191,10 @@ if (listing) {
         shown = Math.min(POR_PAGINA, list.length);
         autoPages = 0;
         more.hidden = shown >= list.length;
-        more.textContent = 'Ver más perfumes';
+        more.textContent = 'Ver más';
         more.ariaBusy = 'false';
         empty.hidden = list.length > 0;
+        drawAsk();
         $('[data-result-count]', listing).textContent = list.length;
         const heading = $('.listing__head h1', listing);
         if (heading) heading.textContent = $('.chip[aria-current]', listing)?.dataset.category ? $('.chip[aria-current]', listing).textContent : 'Todos los perfumes';
@@ -209,10 +217,10 @@ if (listing) {
     const chip = event.target.closest('.chip');
     const note = event.target.closest('.note');
     if (chip) { event.preventDefault(); apply({ categoria: chip.dataset.category }); }
-    if (note) { event.preventDefault(); apply({ nota: note.dataset.note, q: '', para: '', familia: '', categoria: '' }, { scroll: true }); }
+    if (note) { event.preventDefault(); apply({ nota: note.dataset.note, q: '', para: '', familia: '', marca: '', categoria: '' }, { scroll: true }); }
   });
   more.addEventListener('click', (event) => { event.preventDefault(); loadMore(false); });
-  $('[data-clear]', listing).addEventListener('click', () => { search.value = ''; apply({ q: '', nota: '', para: '', familia: '', categoria: '' }); });
+  $('[data-clear]', listing).addEventListener('click', () => { search.value = ''; apply({ q: '', nota: '', para: '', familia: '', marca: '', categoria: '' }); });
   form.addEventListener('change', (event) => apply({ [event.target.name]: event.target.value }));
 
   let typing;
@@ -220,7 +228,7 @@ if (listing) {
   search.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(runSearch, 300); });
   search.form.addEventListener('submit', (event) => { event.preventDefault(); runSearch(); search.blur(); });
 
-  if (filters.q || filters.nota || filters.para || filters.familia || filters.orden) apply({}, { remember: false });
+  if (filters.q || filters.nota || filters.para || filters.familia || filters.marca || filters.orden) apply({}, { remember: false });
   else watchMore();
 }
 
@@ -326,8 +334,11 @@ function startMist(canvas, button, words) {
       words.replaceChildren(...notes.map((note, i) => {
         const span = document.createElement('span');
         span.textContent = note;
-        span.style.left = `${[24, 66, 40, 20, 62][i]}%`;
-        span.style.top = `${[20, 34, 6, 48, 60][i]}%`;
+        // Una sola palabra (la marca) sube justo por encima del frasco.
+        const single = notes.length === 1 && $('.ph', slide);
+        if (single) span.className = 'is-single';
+        span.style.left = single ? '' : `${[24, 66, 40, 20, 62][i]}%`;
+        span.style.top = single ? `${single.getBoundingClientRect().top - words.getBoundingClientRect().top - 34}px` : `${[20, 34, 6, 48, 60][i]}%`;
         span.style.setProperty('--d', `${0.35 + i * 0.22}s`);
         span.style.setProperty('--x', `${-30 - Math.random() * 40}px`);
         span.style.setProperty('--y', `${-40 - Math.random() * 40}px`);
@@ -360,8 +371,10 @@ function startToday(products) {
   while (gcd(step, options.length) !== 1) step += 1;
   const p = options[(day * step) % options.length];
   const link = `${base}producto/${p.slug}/`;
-  $('[data-today-name]', today).append(Object.assign(document.createElement('a'), { href: link, textContent: p.nombre }));
-  $('[data-today-text]', today).textContent = p.frase;
+  const frame = $('[data-today-frame]', today);
+  frame.classList.toggle('ph--paper', p.papel);
+  $('[data-today-name]', today).append(Object.assign(document.createElement('a'), { href: link, textContent: p.completo }));
+  $('[data-today-text]', today).textContent = p.frase || p.tipo;
   $('[data-today-price]', today).textContent = p.precio ? pesos(p.precio) : 'Consulta el precio';
   $('[data-today-link]', today).href = link;
   today.dataset.aura = p.color;
@@ -388,7 +401,8 @@ function startToday(products) {
     const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
     if (!size) return;
     canvas.width = canvas.height = size;
-    ctx.fillStyle = getComputedStyle(root).getPropertyValue('--bg');
+    ctx.fillStyle = '#ece8e2';
+    if (p.papel) ctx.fillStyle = getComputedStyle(frame).backgroundColor; // Vapor del mismo tono que el panel.
     ctx.fillRect(0, 0, size, size);
     if (photo.complete && photo.naturalWidth) {
       // La foto reducida a unos pocos puntos y ampliada: se adivina la silueta, no el perfume.
@@ -483,10 +497,22 @@ if (quiz) {
     const values = (key) => [...new Set(products.map((p) => p[key]).filter(Boolean))];
     const list = [];
     if (values('para').length > 1) list.push({ key: 'para', text: '¿Para quién es?', options: values('para').map((v) => [v, v]) });
+    if (values('tipo').length > 1) list.push({ key: 'tipo', text: '¿Qué estás buscando?', options: values('tipo').map((v) => [v, v]) });
     if (values('familia').length > 1) list.push({ key: 'familia', text: '¿Qué olor te atrapa primero?', options: values('familia').slice(0, 8).map((v) => [v, FAMILY_HINTS[plain(v)] ?? v]) });
     if (values('ocasion').length > 1) list.push({ key: 'ocasion', text: '¿Cuándo lo vas a usar?', options: values('ocasion').slice(0, 6).map((v) => [v, v]) });
     if (values('intensidad').length > 1) list.push({ key: 'intensidad', text: '¿Qué tanto quieres que se note?', options: [[1.5, 'Solo de cerca'], [3, 'Lo justo'], [4.5, 'Que deje huella']] });
+    const range = budget(products);
+    if (range) list.push({ key: 'precio', text: '¿Cuánto quieres invertir?', options: range });
     return list;
+  }
+
+  /** Parte el catálogo en tres rangos de precio con una cantidad parecida de perfumes. */
+  function budget(products) {
+    const prices = products.map((p) => p.precio).filter(Boolean).sort((a, b) => a - b);
+    if (prices.length < 9) return null;
+    const [low, high] = [1, 2].map((n) => Math.round(prices[Math.floor((prices.length * n) / 3)] / 10000) * 10000);
+    if (low === high) return null;
+    return [[[0, low], `Hasta ${pesos(low)}`], [[low, high], `Entre ${pesos(low)} y ${pesos(high)}`], [[high, Infinity], `Más de ${pesos(high)}`]];
   }
 
   function ask(products, questions, step, answers) {
@@ -514,10 +540,13 @@ if (quiz) {
         else if (p.para === 'Unisex' || answers.para === 'Unisex') score += 1.5;
         else if (p.para) score -= 6;
       }
+      if (answers.tipo) score += p.tipo === answers.tipo ? 5 : -5;
+      if (answers.precio) score += p.precio >= answers.precio[0] && p.precio <= answers.precio[1] ? 4 : -4;
       if (answers.familia && p.familia === answers.familia) { score += 4; why.push(p.familia.toLowerCase()); }
       if (answers.ocasion && p.ocasion === answers.ocasion) { score += 2; why.push(p.ocasion.toLowerCase()); }
       if (answers.intensidad && p.intensidad) score += 2 - Math.abs(p.intensidad - answers.intensidad);
-      return { p, score, why };
+      // Entre iguales decide el azar: repetir el juego muestra otros perfumes.
+      return { p, score: score + Math.random() * 0.4, why };
     }).sort((a, b) => b.score - a.score).slice(0, 3);
 
     const title = el('p', 'quiz__q', 'Estos son para ti');
@@ -533,7 +562,7 @@ if (quiz) {
       img.height = 100;
       if (p.mini) img.src = p.mini;
       const text = el('div', '');
-      text.append(el('b', '', p.nombre), el('span', '', why.join(', ') || p.marca || p.familia), document.createElement('br'), el('span', '', p.precio ? pesos(p.precio) : 'Consulta el precio'));
+      text.append(el('b', '', p.nombre), el('span', '', [p.marca, ...why].filter(Boolean).join(', ')), document.createElement('br'), el('span', '', p.precio ? pesos(p.precio) : 'Consulta el precio'));
       link.append(img, text);
       list.append(link);
     });
@@ -559,7 +588,7 @@ const order = {
     this.save();
   },
 };
-const details = (p, variant) => ({ slug: p.slug, name: p.nombre, image: p.mini, price: variant ? variant.precio : p.precio });
+const details = (p, variant) => ({ slug: p.slug, name: p.completo, image: p.mini, price: variant ? variant.precio : p.precio });
 
 function drawOrder() {
   const { items } = order;
@@ -595,13 +624,35 @@ function drawOrder() {
 drawOrder();
 addEventListener('storage', (event) => { if (event.key === ORDER_KEY) { order.items = readOrder(); drawOrder(); } });
 
+// Lo tocado se anota antes de cargar los precios: si la persona cambia de página enseguida, se agrega en la siguiente.
+const WAITING_KEY = `por-agregar:${base}`;
+const waiting = {
+  read() { try { return JSON.parse(sessionStorage.getItem(WAITING_KEY)) ?? []; } catch { return this.memory ?? []; } },
+  write(list) { this.memory = list; try { sessionStorage.setItem(WAITING_KEY, JSON.stringify(list)); } catch { /* modo privado */ } },
+};
+async function addWaiting() {
+  const products = await loadProducts();
+  const list = waiting.read();
+  waiting.write([]);
+  let last;
+  for (const { id, variant } of list) {
+    const p = products.find((item) => item.id === id && !item.agotado);
+    if (!p) continue;
+    order.add(p, p.presentaciones.find((v) => v.nombre === variant) ?? p.presentaciones[0]);
+    last = p;
+  }
+  return last;
+}
+if (waiting.read().length) addWaiting().catch(() => {});
+
 document.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-add]');
   if (!button) return;
+  const wanted = { id: button.dataset.add, variant: (button.closest('.buy') && $('[name=variant]:checked')?.value) ?? '' };
+  waiting.write([...waiting.read(), wanted]);
   try {
-    const p = (await loadProducts()).find((item) => item.id === button.dataset.add);
-    const chosen = button.closest('.buy') && $('[name=variant]:checked')?.value;
-    order.add(p, chosen ? p.presentaciones.find((v) => v.nombre === chosen) : p.presentaciones[0]);
+    const p = await addWaiting();
+    if (!p) return;
     const badge = $('[data-count]');
     badge.classList.remove('bump');
     void badge.offsetWidth;

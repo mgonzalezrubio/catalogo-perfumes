@@ -2,7 +2,7 @@
 import { ajustes } from '../lib/catalogo';
 import { photo } from '../lib/fotos';
 import { href, productPath } from '../lib/sitio';
-import type { Producto } from '../lib/texto';
+import { fullName, type Producto } from '../lib/texto';
 import Foto from './Foto.astro';
 import Icono from './Icono.astro';
 import Precio from './Precio.astro';
@@ -13,7 +13,7 @@ const meta = [p.marca, p.familia].filter(Boolean).join(', ');
 ---
 <article class:list={['card', p.agotado && 'card--out']} data-aura={color} data-id={p.id}>
   <a class="card__link" href={href(productPath(p))}>
-    <Foto archivo={p.fotos[0]?.archivo} alt={p.fotos[0]?.alt || `${p.nombre} ${p.marca}`.trim()} sizes="(min-width: 1200px) 280px, (min-width: 680px) 30vw, 46vw" class="card__media" />
+    <Foto archivo={p.fotos[0]?.archivo} alt={p.fotos[0]?.alt || fullName(p)} sizes="(min-width: 1200px) 280px, (min-width: 680px) 30vw, 46vw" class="card__media" />
     <span class="card__text">
       {meta && <span class="card__meta">{meta}</span>}
       <span class="card__name">{p.nombre}</span>

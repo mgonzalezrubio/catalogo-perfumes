@@ -24,6 +24,8 @@ export interface FotoLista {
   width: number;
   height: number;
   recorte: boolean;
+  /** Foto de estudio con fondo blanco: se funde con el panel de color en vez de verse como un recuadro. */
+  papel: boolean;
   color: string;
   borrosa: string;
 }
@@ -52,14 +54,21 @@ async function prepare(archivo: string): Promise<FotoLista> {
   };
 }
 
-async function analyze(file: string): Promise<Pick<FotoLista, 'recorte' | 'color' | 'borrosa'>> {
+async function analyze(file: string): Promise<Pick<FotoLista, 'recorte' | 'papel' | 'color' | 'borrosa'>> {
   const { data, info } = await sharp(file).resize(48, 48, { fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bins = new Map<number, [number, number, number, number]>();
   let clear = 0;
+  let edge = 0;
+  let white = 0;
   for (let i = 0; i < data.length; i += 4) {
     const [r, g, b, a] = [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!];
     if (a < 60) clear += 1;
     const max = Math.max(r, g, b);
+    const [x, y] = [(i / 4) % info.width, Math.floor(i / 4 / info.width)];
+    if (x === 0 || y === 0 || x === info.width - 1 || y === info.height - 1) {
+      edge += 1;
+      if (a > 250 && Math.min(r, g, b) > 243) white += 1;
+    }
     const delta = max - Math.min(r, g, b);
     if (a < 140 || max < 40 || delta < 26) continue;
     const hue = max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
@@ -69,9 +78,10 @@ async function analyze(file: string): Promise<Pick<FotoLista, 'recorte' | 'color
     bins.set(Math.round(hue * 2) % 12, bin);
   }
   const recorte = clear > info.width * info.height * 0.04;
+  const papel = !recorte && white > edge * 0.6;
   // El color más vivo y presente tiñe el ambiente de la página. Una foto en blanco y negro no aporta ninguno.
   const best = [...bins.values()].sort((a, b) => b[0] - a[0])[0];
   const color = best ? '#' + best.slice(1).map((v) => Math.round(v / best[0]).toString(16).padStart(2, '0')).join('') : '';
-  const borrosa = recorte ? '' : `data:image/webp;base64,${(await sharp(file).resize(20).webp({ quality: 35 }).toBuffer()).toString('base64')}`;
-  return { recorte, color, borrosa };
+  const borrosa = recorte || papel ? '' : `data:image/webp;base64,${(await sharp(file).resize(20).webp({ quality: 35 }).toBuffer()).toString('base64')}`;
+  return { recorte, papel, color, borrosa };
 }

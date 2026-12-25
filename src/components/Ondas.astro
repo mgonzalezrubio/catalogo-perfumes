@@ -1,0 +1,11 @@
+---
+/** Cinta de hilos finos detrás de la portada, como en el catálogo impreso. Toma el color de los botones. */
+const LINES = 24;
+const from = [[-40, 40], [330, 210], [560, 250], [860, 190], [1120, 140], [1260, -10], [1500, -120]];
+const to = [[-40, 470], [250, 600], [640, 500], [830, 330], [1010, 180], [1200, 250], [1500, 330]];
+const threads = Array.from({ length: LINES }, (_, i) => {
+  const [a, b, c, d, e, f, g] = from.map(([x, y], n) => [x! + ((to[n]![0]! - x!) * i) / (LINES - 1), y! + ((to[n]![1]! - y!) * i) / (LINES - 1)].map(Math.round).join(' '));
+  return `M${a}C${b} ${c} ${d}S${f} ${g}M${e}`;
+});
+---
+<svg class="waves" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d={threads.join('')} /></svg>

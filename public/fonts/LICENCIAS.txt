@@ -1,6 +1,7 @@
 Todas estas fuentes se distribuyen bajo la SIL Open Font License 1.1 (http://scripts.sil.org/OFL).
 
 bodoni.woff2     Bodoni Moda - Copyright 2020 The Bodoni Moda Project Authors
+cinzel.woff2     Cinzel - Copyright 2020 The Cinzel Project Authors
 marcellus.woff2  Marcellus - Copyright (c) 2012 Brian J. Bonislawsky DBA Astigmatic (AOETI)
 syne.woff2       Syne - Copyright 2019 The Syne Project Authors
 figtree.woff2    Figtree - Copyright 2022 The Figtree Project Authors

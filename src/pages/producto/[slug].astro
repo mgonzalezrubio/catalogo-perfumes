@@ -8,7 +8,7 @@ import Sitio from '../../layouts/Sitio.astro';
 import { ajustes, categoriaDe, descripcionProducto, productos, relacionados, tituloProducto } from '../../lib/catalogo';
 import { photo } from '../../lib/fotos';
 import { absolute, breadcrumbSchema, href, productPath, productSchema, whatsapp } from '../../lib/sitio';
-import { lowestPrice, pesos, type Producto } from '../../lib/texto';
+import { fullName, lowestPrice, pesos, type Producto } from '../../lib/texto';
 
 export const getStaticPaths = (() => productos.flatMap((p) => [
   { params: { slug: p.slug }, props: { p, moved: false } },
@@ -22,9 +22,9 @@ const categoria = categoriaDe(p);
 const trail = [{ nombre: 'Inicio', path: '' }, ...(categoria ? [{ nombre: categoria.nombre, path: `categoria/${categoria.slug}/` }] : []), { nombre: p.nombre, path: productPath(p) }];
 const capas = [['salida', 'Salida', p.salida], ['corazon', 'Corazón', p.corazon], ['fondo', 'Fondo', p.fondo]].filter(([, , notas]) => notas!.length > 0) as [string, string, string[]][];
 const viva = capas.length > 1 && ajustes.lineaDeTiempo;
-const datos = [['Para', p.para], ['Familia', p.familia], ['Ideal para', p.ocasion]].filter(([, valor]) => valor);
-const mensaje = `Hola, me interesa ${p.nombre}${p.marca ? ` de ${p.marca}` : ''}. ${absolute(productPath(p))}`;
-const nombreCompleto = `${p.nombre} ${p.marca}`.trim();
+const datos = [['Marca', p.marca], ['Para', p.para], ['Tipo', categoria?.nombre ?? ''], ['Familia', p.familia], ['Ideal para', p.ocasion]].filter(([, valor]) => valor);
+const mensaje = `Hola, me interesa ${fullName(p)}. ${absolute(productPath(p))}`;
+const nombreCompleto = fullName(p);
 ---
 {moved ? (
   <html lang="es-CO"><head><meta charset="utf-8" /><title>{p.nombre}</title><meta http-equiv="refresh" content={`0;url=${href(productPath(p))}`} /><link rel="canonical" href={absolute(productPath(p))} /></head>
@@ -50,9 +50,9 @@ const nombreCompleto = `${p.nombre} ${p.marca}`.trim();
     </div>
 
     <div class="buy">
-      {p.marca && <p class="buy__brand">{p.marca}</p>}
+      {p.marca && <p class="buy__brand"><a href={`${href('catalogo/')}?marca=${encodeURIComponent(p.marca)}`}>{p.marca}</a></p>}
       <h1>{p.nombre}</h1>
-      {p.frase && <p class="buy__summary">{p.frase}</p>}
+      {(p.frase || ajustes.lema) && <p class="buy__summary">{p.frase || ajustes.lema}</p>}
       <p class="buy__price" data-price><Precio p={p} /></p>
       {!p.agotado && p.presentaciones.length > 0 && (
         <fieldset class="variants">

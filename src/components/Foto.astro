@@ -5,7 +5,7 @@ const { archivo, alt, sizes, prioridad = false, class: extra = '' } = Astro.prop
 const f = archivo ? await photo(archivo) : null;
 ---
 {f ? (
-  <span class:list={['ph', f.recorte && 'ph--cutout', extra]}>
+  <span class:list={['ph', f.recorte && 'ph--cutout', f.papel && 'ph--paper', extra]}>
     {f.borrosa && <img class="ph__blur" src={f.borrosa} alt="" aria-hidden="true" />}
     <img class="ph__img" src={f.src} srcset={f.srcset} sizes={sizes} width={f.width} height={f.height} alt={alt} decoding="async"
       loading={prioridad ? undefined : 'lazy'} fetchpriority={prioridad ? 'high' : undefined} />

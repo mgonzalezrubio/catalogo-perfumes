@@ -1,9 +1,9 @@
 ---
 import { createHash } from 'node:crypto';
-import { ajustes, categorias, descripcionSitio, hayAromaIdeal } from '../lib/catalogo';
+import { ajustes, categorias, descripcionSitio, hayAromaIdeal, productos } from '../lib/catalogo';
 import { photo } from '../lib/fotos';
 import { absolute, href, whatsapp } from '../lib/sitio';
-import { LETRAS, onColor } from '../lib/texto';
+import { LETRAS, luminance, notesOf, onColor } from '../lib/texto';
 import Icono from '../components/Icono.astro';
 import '../styles/site.css';
 
@@ -17,16 +17,20 @@ const logo = ajustes.logo ? await photo(ajustes.logo).catch(() => null) : null;
 const redes = [['Instagram', ajustes.instagram], ['Facebook', ajustes.facebook], ['TikTok', ajustes.tiktok]].filter(([, url]) => url);
 const contacto = [ajustes.direccion, ajustes.ciudad, ajustes.horario].filter(Boolean);
 
+// Sobre un fondo oscuro las fotos de estudio conservan un panel claro detrás.
+const oscuro = luminance(ajustes.colorFondo) < 0.18;
+const conNotas = productos.some((p) => notesOf(p).length > 0);
+
 const css = `@font-face{font-family:Texto;src:url("${href('fonts/figtree.woff2')}") format("woff2");font-weight:300 900;font-display:swap}`
   + `@font-face{font-family:Titulos;src:url("${href(`fonts/${letra.archivo}`)}") format("woff2");font-weight:${letra.rango};font-display:swap}`
-  + `:root{--bg:${ajustes.colorFondo};--ink:${ajustes.colorTexto};--accent:${ajustes.colorBotones};--on-accent:${onColor(ajustes.colorBotones)};--aura:${aura || ajustes.colorBotones};--title-weight:${letra.peso};--title-track:${letra.espacio}}`;
+  + `:root{--bg:${ajustes.colorFondo};--ink:${ajustes.colorTexto};--accent:${ajustes.colorBotones};--on-accent:${onColor(ajustes.colorBotones)};--aura:${aura || ajustes.colorBotones};--title-weight:${letra.peso};--title-track:${letra.espacio};--title-scale:${letra.escala};--paper-base:${oscuro ? '#fff' : ajustes.colorFondo}}`;
 // Solo se ejecuta y se pinta lo que sale de este mismo sitio; el único estilo incrustado se autoriza por su huella.
 const csp = ["default-src 'none'", "script-src 'self'", `style-src 'self' 'sha256-${createHash('sha256').update(css).digest('base64')}'`, "img-src 'self' data:",
   "font-src 'self'", "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'", "form-action 'self'", "base-uri 'none'"].join('; ');
 const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 ---
 <!doctype html>
-<html lang="es-CO">
+<html lang="es-CO" class={oscuro ? 'oscuro' : undefined}>
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content={csp} />
@@ -70,7 +74,7 @@ const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
   </nav>
   <form class="top__search js-only" action={href('catalogo/')} role="search">
     <Icono nombre="buscar" />
-    <input type="search" name="q" placeholder="Busca un perfume o una nota" aria-label="Buscar" autocomplete="off" enterkeyhint="search" />
+    <input type="search" name="q" placeholder={conNotas ? 'Perfume, marca o nota' : 'Perfume o marca'} aria-label="Buscar" autocomplete="off" enterkeyhint="search" />
   </form>
   <button class="top__bag js-only" type="button" data-open="pedido"><Icono nombre="bolsa" /><span>Pedido</span><b data-count hidden></b></button>
 </header>

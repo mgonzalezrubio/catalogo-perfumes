@@ -9,7 +9,7 @@
     ['instagram', 'Instagram', '', '@tu_usuario'], ['facebook', 'Facebook', '', 'Enlace de tu página'], ['tiktok', 'TikTok', '', '@tu_usuario'], ['correo', 'Correo'],
     ['direccion', 'Dirección'], ['ciudad', 'Ciudad'], ['horario', 'Horario'], ['envios', 'Envíos y pagos', 'Aparece junto al botón de compra'],
   ];
-  const COVER: Row[] = [['titulo', 'Título grande', '', '', true], ['bajada', 'Texto', '', '', true], ['aviso', 'Aviso arriba de la página', 'Vacío no se muestra', '', true]];
+  const COVER: Row[] = [['titulo', 'Título grande', '', '', true], ['bajada', 'Texto', '', '', true], ['aviso', 'Aviso arriba de la página', 'Vacío no se muestra', '', true], ['pregunta', 'Invitación a preguntar', 'Al final del catálogo, con botón de WhatsApp. Vacío no se muestra', '', true]];
   const GOOGLE: Row[] = [
     ['seoTitulo', 'Título en Google', 'Vacío usa el nombre y el lema', '', true], ['seoDescripcion', 'Descripción en Google', '', '', true],
     ['verificacionGoogle', 'Código de Search Console', 'Pega la etiqueta completa o solo el código', '', true],

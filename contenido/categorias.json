@@ -1,1 +1,27 @@
-[]
+[
+  {
+    "slug": "perfumes-de-disenador",
+    "nombre": "Perfumes de diseñador",
+    "descripcion": "Dior, Versace, Valentino, Carolina Herrera, Yves Saint Laurent y más marcas, 100% originales."
+  },
+  {
+    "slug": "perfumes-arabes",
+    "nombre": "Perfumes árabes",
+    "descripcion": "Lattafa, Armaf, Afnan, French Avenue, Orientica y más marcas, 100% originales."
+  },
+  {
+    "slug": "perfumes-de-nicho",
+    "nombre": "Perfumes de nicho",
+    "descripcion": "Montale, Mancera, Xerjoff y Lorenzo Pazzaglia, 100% originales."
+  },
+  {
+    "slug": "sets-de-regalo",
+    "nombre": "Sets de regalo",
+    "descripcion": "Sets, kits de viaje y miniaturas listos para regalar."
+  },
+  {
+    "slug": "splash-y-lociones",
+    "nombre": "Splash y lociones",
+    "descripcion": "Splash y lociones corporales de Victoria’s Secret, 100% originales."
+  }
+]

@@ -1,6 +1,7 @@
 ---
 import Foto from '../components/Foto.astro';
 import Listado from '../components/Listado.astro';
+import Ondas from '../components/Ondas.astro';
 import Precio from '../components/Precio.astro';
 import Sitio from '../layouts/Sitio.astro';
 import { ajustes, destacados, hayAromaDeHoy, hayAromaIdeal, notasPopulares, productos, tituloSitio } from '../lib/catalogo';
@@ -17,6 +18,7 @@ const color = (value: string) => value || ajustes.colorBotones;
   { '@type': 'WebSite', name: ajustes.nombre, url: absolute(), potentialAction: { '@type': 'SearchAction', target: `${absolute('catalogo/')}?q={texto}`, 'query-input': 'required name=texto' } },
 ]}>
   <section class:list={['hero', slides.length === 0 && 'hero--plain']}>
+    <Ondas />
     <div class="hero__copy">
       <h1>{ajustes.titulo}</h1>
       {ajustes.bajada && <p>{ajustes.bajada}</p>}
@@ -28,7 +30,7 @@ const color = (value: string) => value || ajustes.colorBotones;
     {slides.length > 0 && (
       <div class="stage" data-stage>
         {slides.map(({ p, foto }, i) => (
-          <figure class="slide" data-slide data-aura={color(foto.color)} data-notes={notesOf(p).join('|')} hidden={i > 0}>
+          <figure class="slide" data-slide data-aura={color(foto.color)} data-notes={(notesOf(p).length ? notesOf(p) : [p.marca]).join('|')} hidden={i > 0}>
             <a href={href(productPath(p))} class="slide__photo" tabindex="-1" aria-hidden="true"><Foto archivo={p.fotos[0]!.archivo} alt="" sizes="(min-width: 900px) 420px, 62vw" prioridad={i === 0} /></a>
             <figcaption><a class="slide__name" href={href(productPath(p))}>{p.nombre}</a><Precio p={p} /></figcaption>
           </figure>
@@ -49,7 +51,7 @@ const color = (value: string) => value || ajustes.colorBotones;
 
   {hayAromaDeHoy && (
     <section class="today js-only" data-today>
-      <div class="today__glass"><span class="ph"><img class="ph__img" data-today-photo alt="" width="920" height="920" /></span><canvas class="fog" data-fog aria-hidden="true"></canvas><p class="fog__hint" data-fog-hint aria-hidden="true">Pasa el dedo por el vidrio</p></div>
+      <div class="today__glass"><span class="ph" data-today-frame><img class="ph__img" data-today-photo alt="" width="920" height="920" /></span><canvas class="fog" data-fog aria-hidden="true"></canvas><p class="fog__hint" data-fog-hint aria-hidden="true">Pasa el dedo por el vidrio</p></div>
       <div class="today__copy">
         <h2>El aroma de hoy</h2>
         <p data-tease>Hay un perfume detrás del vidrio empañado. Límpialo para descubrirlo. Mañana habrá otro.</p>

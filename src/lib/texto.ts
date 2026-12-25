@@ -37,13 +37,14 @@ export const PARA = ['Mujer', 'Hombre', 'Unisex'];
 export const POR_PAGINA = 12;
 
 export const LETRAS = {
-  bodoni: { nombre: 'Elegante (Bodoni)', archivo: 'bodoni.woff2', rango: '400 900', peso: 500, espacio: '-0.025em' },
-  marcellus: { nombre: 'Suave (Marcellus)', archivo: 'marcellus.woff2', rango: '400', peso: 400, espacio: '-0.015em' },
-  syne: { nombre: 'Moderna (Syne)', archivo: 'syne.woff2', rango: '400 800', peso: 700, espacio: '-0.035em' },
+  bodoni: { nombre: 'Elegante (Bodoni)', archivo: 'bodoni.woff2', rango: '400 900', peso: 500, espacio: '-0.025em', escala: 1 },
+  cinzel: { nombre: 'Clásica (Cinzel)', archivo: 'cinzel.woff2', rango: '400 900', peso: 500, espacio: '-0.01em', escala: 0.78 },
+  marcellus: { nombre: 'Suave (Marcellus)', archivo: 'marcellus.woff2', rango: '400', peso: 400, espacio: '-0.015em', escala: 1 },
+  syne: { nombre: 'Moderna (Syne)', archivo: 'syne.woff2', rango: '400 800', peso: 700, espacio: '-0.035em', escala: 1 },
 } as const;
 
-/** Sin tildes ni mayúsculas, para buscar y comparar. */
-export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+/** Sin tildes, mayúsculas ni apóstrofos, para buscar y comparar: «victorias secret» encuentra «Victoria’s Secret». */
+export const plain = (text: string) => text.normalize('NFD').replace(/[\p{M}'’´`]/gu, '').toLowerCase().trim();
 
 export const slugify = (text: string) =>
   plain(text).replace(/&/g, ' y ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'perfume';
@@ -62,6 +63,9 @@ export function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   return clean.length <= max ? clean : clean.slice(0, max - 1).replace(/[\s,.;:]+\S*$/, '') + '…';
 }
+
+/** «Eros» → «Eros Versace»; no repite la marca si el nombre ya la trae. */
+export const fullName = (p: Pick<Producto, 'nombre' | 'marca'>) => (p.marca && !plain(p.nombre).includes(plain(p.marca)) ? `${p.nombre} ${p.marca}` : p.nombre);
 
 export const notesOf = (p: Pick<Producto, 'salida' | 'corazon' | 'fondo'>) => [...p.salida, ...p.corazon, ...p.fondo];
 

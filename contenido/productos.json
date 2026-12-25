@@ -801,9 +801,11 @@
   },
   {
     "id": "cat-8a2",
-    "nombre": "CH Mujer",
-    "slug": "ch-mujer-carolina-herrera",
-    "slugsAnteriores": [],
+    "nombre": "Carolina Herrera Mujer",
+    "slug": "carolina-herrera-mujer",
+    "slugsAnteriores": [
+      "ch-mujer-carolina-herrera"
+    ],
     "marca": "Carolina Herrera",
     "categoria": "perfumes-de-disenador",
     "frase": "",

@@ -1,0 +1,12 @@
+---
+import Sitio from '../layouts/Sitio.astro';
+import { ajustes } from '../lib/catalogo';
+import { href } from '../lib/sitio';
+---
+<Sitio titulo={`Página no encontrada | ${ajustes.nombre}`} noindex>
+  <section class="message">
+    <h1>Este aroma ya se evaporó</h1>
+    <p>La página que buscas no existe o cambió de lugar.</p>
+    <a class="btn btn--main" href={href('catalogo/')}>Ver el catálogo</a>
+  </section>
+</Sitio>

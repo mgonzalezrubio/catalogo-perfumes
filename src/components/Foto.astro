@@ -1,0 +1,13 @@
+---
+import { photo } from '../lib/fotos';
+interface Props { archivo?: string; alt: string; sizes: string; prioridad?: boolean; class?: string }
+const { archivo, alt, sizes, prioridad = false, class: extra = '' } = Astro.props;
+const f = archivo ? await photo(archivo) : null;
+---
+{f ? (
+  <span class:list={['ph', f.recorte && 'ph--cutout', extra]}>
+    {f.borrosa && <img class="ph__blur" src={f.borrosa} alt="" aria-hidden="true" />}
+    <img class="ph__img" src={f.src} srcset={f.srcset} sizes={sizes} width={f.width} height={f.height} alt={alt} decoding="async"
+      loading={prioridad ? undefined : 'lazy'} fetchpriority={prioridad ? 'high' : undefined} />
+  </span>
+) : <span class:list={['ph', 'ph--empty', extra]} aria-hidden="true"></span>}

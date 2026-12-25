@@ -1,0 +1,31 @@
+---
+/** Panel: una página estática que habla directamente con GitHub. No hay servidor ni base de datos que atacar. */
+import { ajustes } from '../../lib/catalogo';
+import { href } from '../../lib/sitio';
+import '../../panel/panel.css';
+const [owner = '', repo = ''] = (process.env.GITHUB_REPOSITORY ?? '').split('/');
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'";
+---
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content={csp} />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>Panel | {ajustes.nombre}</title>
+<link rel="icon" href={href('icono-192.png')} type="image/png" />
+<link rel="stylesheet" href={href('fonts/panel.css')} />
+</head>
+<body data-base={href()} data-owner={owner} data-repo={repo} data-branch={process.env.GITHUB_REF_NAME ?? ''} data-folder={process.env.CARPETA ?? ''}>
+<div id="panel"><noscript><p>El panel necesita JavaScript.</p></noscript></div>
+<script>
+  import { mount } from 'svelte';
+  import Panel from '../../panel/Panel.svelte';
+  const target = document.getElementById('panel')!;
+  // Dentro de un marco de otra página no se muestra nada: evita engaños para robar clics.
+  if (window.top === window.self) mount(Panel, { target });
+</script>
+</body>
+</html>

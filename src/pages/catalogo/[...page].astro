@@ -1,0 +1,18 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import Listado from '../../components/Listado.astro';
+import Sitio from '../../layouts/Sitio.astro';
+import { ajustes, productos } from '../../lib/catalogo';
+import { breadcrumbSchema, listSchema } from '../../lib/sitio';
+import { POR_PAGINA, type Producto } from '../../lib/texto';
+
+export const getStaticPaths = (({ paginate }) => paginate(productos, { pageSize: POR_PAGINA })) satisfies GetStaticPaths;
+const { page } = Astro.props as { page: Page<Producto> };
+const n = page.currentPage;
+const path = n > 1 ? `catalogo/${n}/` : 'catalogo/';
+---
+<Sitio titulo={`Todos los perfumes${n > 1 ? ` (página ${n})` : ''} | ${ajustes.nombre}`} path={path}
+  descripcion={`${page.total} perfumes con foto y precio en ${ajustes.nombre}. Filtra por notas, familia y precio, y pide por WhatsApp.`}
+  esquemas={[breadcrumbSchema([{ nombre: 'Inicio', path: '' }, { nombre: 'Catálogo', path: 'catalogo/' }]), listSchema(page.data, page.start)]}>
+  <Listado items={page.data} total={page.total} pagina={n} titulo="Todos los perfumes" siguiente={n < page.lastPage ? `catalogo/${n + 1}/` : undefined} />
+</Sitio>

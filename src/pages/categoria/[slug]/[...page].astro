@@ -1,0 +1,19 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import Listado from '../../../components/Listado.astro';
+import Sitio from '../../../layouts/Sitio.astro';
+import { ajustes, categorias, productos } from '../../../lib/catalogo';
+import { breadcrumbSchema, listSchema } from '../../../lib/sitio';
+import { clip, POR_PAGINA, type Categoria, type Producto } from '../../../lib/texto';
+
+export const getStaticPaths = (({ paginate }) => categorias.flatMap((c) =>
+  paginate(productos.filter((p) => p.categoria === c.slug), { params: { slug: c.slug }, props: { c }, pageSize: POR_PAGINA }))) satisfies GetStaticPaths;
+const { page, c } = Astro.props as { page: Page<Producto>; c: Categoria };
+const n = page.currentPage;
+const root = `categoria/${c.slug}/`;
+---
+<Sitio titulo={`${c.nombre}${n > 1 ? ` (página ${n})` : ''} | ${ajustes.nombre}`} path={n > 1 ? `${root}${n}/` : root}
+  descripcion={clip(c.descripcion || `${c.nombre} en ${ajustes.nombre}: ${page.total} opciones con foto y precio. Pide por WhatsApp.`, 158)}
+  esquemas={[breadcrumbSchema([{ nombre: 'Inicio', path: '' }, { nombre: c.nombre, path: root }]), listSchema(page.data, page.start)]}>
+  <Listado items={page.data} total={page.total} pagina={n} categoria={c.slug} titulo={c.nombre} intro={c.descripcion} siguiente={n < page.lastPage ? `${root}${n + 1}/` : undefined} />
+</Sitio>

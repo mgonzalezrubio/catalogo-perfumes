@@ -1,0 +1,52 @@
+name: Publicar catálogo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Permisos mínimos: leer el código y publicar en Pages. Nada más.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Si se publica dos veces seguidas solo sale la última versión.
+concurrency:
+  group: catalogo
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - id: sitio
+        uses: actions/configure-pages@v5
+      # Las fotos ya convertidas a WebP se reutilizan: publicar un precio tarda segundos.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: fotos-${{ hashFiles('contenido/fotos/**') }}
+          restore-keys: fotos-
+      - run: npm ci
+      # Si algún dato está mal, esto falla y sigue en línea la última versión buena.
+      - run: npm run build
+        env:
+          SITIO: ${{ steps.sitio.outputs.origin }}
+          BASE: ${{ steps.sitio.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: pages
+        uses: actions/deploy-pages@v4

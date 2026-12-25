@@ -1,0 +1,40 @@
+---
+/** Filtros + cuadrícula. La usan la portada y las páginas del catálogo. */
+import { categorias, distinct } from '../lib/catalogo';
+import { href } from '../lib/sitio';
+import { POR_PAGINA, type Producto } from '../lib/texto';
+import Icono from './Icono.astro';
+import Tarjeta from './Tarjeta.astro';
+interface Props { items: Producto[]; total: number; pagina?: number; categoria?: string; titulo?: string; intro?: string; siguiente?: string }
+const { items, total, pagina = 1, categoria = '', titulo, intro, siguiente } = Astro.props;
+const para = distinct('para');
+const familias = distinct('familia');
+---
+<section class="listing" id="perfumes" data-listing data-category={categoria} data-shown={Math.min((pagina - 1) * POR_PAGINA + items.length, total)}>
+  <div class="listing__head">
+    {titulo ? <h1>{titulo}</h1> : <h2>El catálogo</h2>}
+    <p class="listing__count" aria-live="polite" hidden={total === 0}><span data-result-count>{total}</span> perfumes</p>
+  </div>
+  {intro && <p class="listing__intro">{intro}</p>}
+  {categorias.length > 1 && (
+    <nav class="chips" aria-label="Categorías">
+      <a class="chip" href={href('catalogo/')} data-category="" aria-current={categoria === '' ? 'true' : undefined}>Todos</a>
+      {categorias.map((c) => <a class="chip" href={href(`categoria/${c.slug}/`)} data-category={c.slug} aria-current={categoria === c.slug ? 'true' : undefined}>{c.nombre}</a>)}
+    </nav>
+  )}
+  <form class="filters js-only" data-filters hidden={total === 0}>
+    {para.length > 1 && <label><span>Para</span><select name="para"><option value="">Todos</option>{para.map((v) => <option>{v}</option>)}</select></label>}
+    {familias.length > 1 && <label><span>Familia</span><select name="familia"><option value="">Todas</option>{familias.map((v) => <option>{v}</option>)}</select></label>}
+    <label><span>Orden</span><select name="orden">
+      <option value="">Recomendados</option><option value="precio-menor">Menor precio</option><option value="precio-mayor">Mayor precio</option><option value="nuevos">Más nuevos</option><option value="nombre">Nombre (A–Z)</option>
+    </select></label>
+    <span class="filters__tags" data-tags></span>
+  </form>
+  {total === 0 && <p class="listing__intro">Estamos preparando los perfumes. Vuelve pronto.</p>}
+  <div class="grid" data-grid>{items.map((p) => <Tarjeta p={p} />)}</div>
+  <a class="more btn btn--soft" href={siguiente ? href(siguiente) : '#'} rel="next" data-more hidden={!siguiente}>Ver más perfumes</a>
+  <div class="empty" data-empty hidden>
+    <p>No encontramos perfumes con esos filtros.</p>
+    <button class="btn btn--soft" type="button" data-clear><Icono nombre="cerrar" />Quitar filtros</button>
+  </div>
+</section>

@@ -1,0 +1,107 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Foto from '../../components/Foto.astro';
+import Icono from '../../components/Icono.astro';
+import Precio from '../../components/Precio.astro';
+import Tarjeta from '../../components/Tarjeta.astro';
+import Sitio from '../../layouts/Sitio.astro';
+import { ajustes, categoriaDe, descripcionProducto, productos, relacionados, tituloProducto } from '../../lib/catalogo';
+import { photo } from '../../lib/fotos';
+import { absolute, breadcrumbSchema, href, productPath, productSchema, whatsapp } from '../../lib/sitio';
+import { lowestPrice, pesos, type Producto } from '../../lib/texto';
+
+export const getStaticPaths = (() => productos.flatMap((p) => [
+  { params: { slug: p.slug }, props: { p, moved: false } },
+  // Los enlaces ya compartidos siguen llevando al perfume aunque cambie de nombre.
+  ...p.slugsAnteriores.filter((old) => !new Set(productos.map((o) => o.slug)).has(old)).map((old) => ({ params: { slug: old }, props: { p, moved: true } })),
+])) satisfies GetStaticPaths;
+
+const { p, moved } = Astro.props as { p: Producto; moved: boolean };
+const fotos = await Promise.all(p.fotos.map((f) => photo(f.archivo)));
+const categoria = categoriaDe(p);
+const trail = [{ nombre: 'Inicio', path: '' }, ...(categoria ? [{ nombre: categoria.nombre, path: `categoria/${categoria.slug}/` }] : []), { nombre: p.nombre, path: productPath(p) }];
+const capas = [['salida', 'Salida', p.salida], ['corazon', 'Corazón', p.corazon], ['fondo', 'Fondo', p.fondo]].filter(([, , notas]) => notas!.length > 0) as [string, string, string[]][];
+const viva = capas.length > 1 && ajustes.lineaDeTiempo;
+const datos = [['Para', p.para], ['Familia', p.familia], ['Ideal para', p.ocasion]].filter(([, valor]) => valor);
+const mensaje = `Hola, me interesa ${p.nombre}${p.marca ? ` de ${p.marca}` : ''}. ${absolute(productPath(p))}`;
+const nombreCompleto = `${p.nombre} ${p.marca}`.trim();
+---
+{moved ? (
+  <html lang="es-CO"><head><meta charset="utf-8" /><title>{p.nombre}</title><meta http-equiv="refresh" content={`0;url=${href(productPath(p))}`} /><link rel="canonical" href={absolute(productPath(p))} /></head>
+  <body><a href={href(productPath(p))}>{p.nombre} cambió de dirección</a></body></html>
+) : (
+<Sitio titulo={tituloProducto(p)} descripcion={descripcionProducto(p)} path={productPath(p)} aura={fotos[0]?.color} social={fotos.length ? p.slug : 'portada'} tipo="product"
+  precio={lowestPrice(p)} esquemas={[productSchema(p, fotos.map((f) => f.grande)), breadcrumbSchema(trail)]}>
+  <nav class="crumbs" aria-label="Ruta"><ol>
+    {trail.map((paso, i) => <li>{i === trail.length - 1 ? <span aria-current="page">{paso.nombre}</span> : <a href={href(paso.path)}>{paso.nombre}</a>}</li>)}
+  </ol></nav>
+
+  <article class="product">
+    <div class="gallery">
+      <div class="gallery__track" data-track {...(fotos.length > 1 ? { tabindex: 0, role: 'region', 'aria-label': 'Fotos del producto' } : {})}>
+        {p.fotos.length === 0 && <Foto alt="" sizes="" />}
+        {p.fotos.map((f, i) => <Foto archivo={f.archivo} alt={f.alt || `${nombreCompleto}${i > 0 ? `, foto ${i + 1}` : ''}`} sizes="(min-width: 900px) 52vw, 100vw" prioridad={i === 0} />)}
+      </div>
+      {fotos.length > 1 && (
+        <div class="gallery__thumbs js-only">
+          {fotos.map((f, i) => <button type="button" data-thumb aria-label={`Ver foto ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}><img src={f.mini} alt="" width="64" height="80" loading="lazy" /></button>)}
+        </div>
+      )}
+    </div>
+
+    <div class="buy">
+      {p.marca && <p class="buy__brand">{p.marca}</p>}
+      <h1>{p.nombre}</h1>
+      {p.frase && <p class="buy__summary">{p.frase}</p>}
+      <p class="buy__price" data-price><Precio p={p} /></p>
+      {!p.agotado && p.presentaciones.length > 0 && (
+        <fieldset class="variants">
+          <legend>Presentación</legend>
+          {p.presentaciones.map((v, i) => <label><input type="radio" name="variant" value={v.nombre} data-label={v.precio ? pesos(v.precio) : 'Consulta el precio'} checked={i === 0} /><span>{v.nombre}{v.precio && <small>{pesos(v.precio)}</small>}</span></label>)}
+        </fieldset>
+      )}
+      {!p.agotado && <button class="btn btn--main js-only" type="button" data-add={p.id}><Icono nombre="bolsa" />Agregar al pedido</button>}
+      {ajustes.whatsapp && <a class="btn btn--soft" href={whatsapp(mensaje)} target="_blank" rel="noopener"><Icono nombre="whatsapp" />{p.agotado ? 'Avísenme cuando llegue' : 'Preguntar por WhatsApp'}</a>}
+      {ajustes.envios && <p class="buy__ship">{ajustes.envios}</p>}
+      {(datos.length > 0 || p.intensidad) && (
+        <dl class="facts">
+          {datos.map(([dato, valor]) => <div><dt>{dato}</dt><dd>{valor}</dd></div>)}
+          {p.intensidad && <div><dt>Intensidad</dt><dd><span class={`meter meter--${p.intensidad}`} role="img" aria-label={`${p.intensidad} de 5`}><i></i><i></i><i></i><i></i><i></i></span></dd></div>}
+        </dl>
+      )}
+      {p.descripcion && <div class="buy__text">{p.descripcion.split(/\n{2,}/).map((parrafo) => <p>{parrafo}</p>)}</div>}
+    </div>
+  </article>
+
+  {capas.length > 0 && (
+    <section class="skin" data-skin={viva ? '' : undefined}>
+      <div class="skin__head">
+        <h2>{viva ? 'Así cambia en tu piel' : 'Notas'}</h2>
+        {viva && <p class="js-only">Mueve el tiempo y mira qué notas se sienten en cada momento.</p>}
+      </div>
+      <div class="skin__layers">
+        {capas.map(([key, titulo, notas]) => (
+          <div class="layer" data-layer={key}>
+            <h3>{titulo}</h3>
+            <ul>{notas.map((nota) => <li><a href={`${href('catalogo/')}?nota=${encodeURIComponent(nota)}`}>{nota}</a></li>)}</ul>
+          </div>
+        ))}
+      </div>
+      {viva && (
+        <div class="skin__time js-only">
+          <input type="range" id="tiempo" min="0" max="480" step="5" value="0" aria-label="Tiempo desde que lo aplicas" aria-valuetext="Recién aplicado" />
+          <output for="tiempo">Recién aplicado</output>
+          <p class="skin__foot">Es una guía: en cada piel cambia un poco.</p>
+        </div>
+      )}
+    </section>
+  )}
+
+  {relacionados(p).length > 0 && (
+    <section class="listing listing--related">
+      <div class="listing__head"><h2>También te puede gustar</h2></div>
+      <div class="grid">{relacionados(p).map((otro) => <Tarjeta p={otro} />)}</div>
+    </section>
+  )}
+</Sitio>
+)}

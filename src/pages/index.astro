@@ -1,0 +1,76 @@
+---
+import Foto from '../components/Foto.astro';
+import Listado from '../components/Listado.astro';
+import Precio from '../components/Precio.astro';
+import Sitio from '../layouts/Sitio.astro';
+import { ajustes, destacados, hayAromaDeHoy, hayAromaIdeal, notasPopulares, productos, tituloSitio } from '../lib/catalogo';
+import { photo } from '../lib/fotos';
+import { absolute, href, productPath, storeSchema } from '../lib/sitio';
+import { notesOf, POR_PAGINA } from '../lib/texto';
+
+const slides = await Promise.all(destacados.map(async (p) => ({ p, foto: await photo(p.fotos[0]!.archivo) })));
+const notas = ajustes.explorarNotas ? notasPopulares() : [];
+const color = (value: string) => value || ajustes.colorBotones;
+---
+<Sitio titulo={tituloSitio} path="" aura={slides[0]?.foto.color} esquemas={[
+  storeSchema(),
+  { '@type': 'WebSite', name: ajustes.nombre, url: absolute(), potentialAction: { '@type': 'SearchAction', target: `${absolute('catalogo/')}?q={texto}`, 'query-input': 'required name=texto' } },
+]}>
+  <section class:list={['hero', slides.length === 0 && 'hero--plain']}>
+    <div class="hero__copy">
+      <h1>{ajustes.titulo}</h1>
+      {ajustes.bajada && <p>{ajustes.bajada}</p>}
+      <div class="hero__actions">
+        <a class="btn btn--main" href="#perfumes">Ver perfumes</a>
+        {hayAromaIdeal && <button class="btn btn--soft js-only" type="button" data-open="quiz">Ayúdame a elegir</button>}
+      </div>
+    </div>
+    {slides.length > 0 && (
+      <div class="stage" data-stage>
+        {slides.map(({ p, foto }, i) => (
+          <figure class="slide" data-slide data-aura={color(foto.color)} data-notes={notesOf(p).join('|')} hidden={i > 0}>
+            <a href={href(productPath(p))} class="slide__photo" tabindex="-1" aria-hidden="true"><Foto archivo={p.fotos[0]!.archivo} alt="" sizes="(min-width: 900px) 420px, 62vw" prioridad={i === 0} /></a>
+            <figcaption><a class="slide__name" href={href(productPath(p))}>{p.nombre}</a><Precio p={p} /></figcaption>
+          </figure>
+        ))}
+        {ajustes.rocio && <>
+          <canvas class="mist" data-mist aria-hidden="true"></canvas>
+          <div class="mist__words" data-mist-words aria-hidden="true"></div>
+          <button class="spray js-only" type="button" data-spray><span class="spray__dot" aria-hidden="true"></span>Rociar</button>
+        </>}
+        {slides.length > 1 && (
+          <div class="rail js-only" data-rail role="group" aria-label="Perfumes destacados">
+            {slides.map(({ p, foto }, i) => <button type="button" data-go={i} aria-label={p.nombre} aria-current={i === 0 ? 'true' : undefined}><img src={foto.mini} alt="" width="52" height="66" loading="lazy" decoding="async" /></button>)}
+          </div>
+        )}
+      </div>
+    )}
+  </section>
+
+  {hayAromaDeHoy && (
+    <section class="today js-only" data-today>
+      <div class="today__glass"><span class="ph"><img class="ph__img" data-today-photo alt="" width="920" height="920" /></span><canvas class="fog" data-fog aria-hidden="true"></canvas><p class="fog__hint" data-fog-hint aria-hidden="true">Pasa el dedo por el vidrio</p></div>
+      <div class="today__copy">
+        <h2>El aroma de hoy</h2>
+        <p data-tease>Hay un perfume detrás del vidrio empañado. Límpialo para descubrirlo. Mañana habrá otro.</p>
+        <button class="btn btn--soft" type="button" data-reveal>Revelar</button>
+        <div class="today__answer" data-answer hidden>
+          <p class="today__name" data-today-name></p>
+          <p data-today-text></p>
+          <p data-today-price></p>
+          <a class="btn btn--main" data-today-link>Conocer este perfume</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {notas.length >= 6 && (
+    <section class="notes js-only">
+      <h2>Empieza por lo que te gusta oler</h2>
+      <p>Toca una nota y te mostramos los perfumes que la llevan.</p>
+      <ul>{notas.map(({ nota, total, talla }) => <li><a class={`note note--${talla}`} href={`${href('catalogo/')}?nota=${encodeURIComponent(nota)}`} data-note={nota}>{nota}<small>{total}<span class="sr"> perfumes</span></small></a></li>)}</ul>
+    </section>
+  )}
+
+  <Listado items={productos.slice(0, POR_PAGINA)} total={productos.length} siguiente={productos.length > POR_PAGINA ? 'catalogo/2/' : undefined} />
+</Sitio>

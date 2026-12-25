@@ -1,0 +1,7 @@
+---
+/** Todas las tarjetas en un solo fragmento: se descarga únicamente al filtrar, buscar o bajar por la página. */
+import Tarjeta from '../components/Tarjeta.astro';
+import { productos } from '../lib/catalogo';
+export const partial = true;
+---
+{productos.map((p) => <Tarjeta p={p} />)}

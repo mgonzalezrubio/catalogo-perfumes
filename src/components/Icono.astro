@@ -1,0 +1,12 @@
+---
+interface Props { nombre: keyof typeof trazos }
+const trazos = {
+  buscar: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  bolsa: '<path d="M5 8.5h14l-1 12H6l-1-12Z"/><path d="M8.500 8.500V7a3.500 3.500 0 0 1 7 0v1.500"/>',
+  cerrar: '<path d="m6 6 12 12M18 6 6 18"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  menos: '<path d="M5 12h14"/>',
+  whatsapp: '<path d="M4 20l1.300-4A8 8 0 1 1 8.200 19L4 20Z"/><path d="M9 8.700c0 3.400 2.900 6.300 6.300 6.300l.9-1.700-2-1.100-.9.900a5.500 5.500 0 0 1-2.400-2.400l.9-.9-1.100-2L9 8.700Z"/>',
+};
+---
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={trazos[Astro.props.nombre]} />

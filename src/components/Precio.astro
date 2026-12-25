@@ -1,0 +1,10 @@
+---
+import { lowestPrice, pesos, type Producto } from '../lib/texto';
+interface Props { p: Producto }
+const { p } = Astro.props;
+const price = lowestPrice(p);
+const varies = new Set(p.presentaciones.map((v) => v.precio).filter(Boolean)).size > 1;
+---
+{p.agotado ? <span class="price price--out">Agotado</span>
+  : price === null ? <span class="price price--ask">Consulta el precio</span>
+  : <span class="price">{varies && <small>Desde </small>}{pesos(price)}{p.precioAnterior && p.precioAnterior > price && <> <s><span class="sr">Antes </span>{pesos(p.precioAnterior)}</s></>}</span>}

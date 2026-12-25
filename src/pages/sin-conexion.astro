@@ -1,0 +1,12 @@
+---
+import Sitio from '../layouts/Sitio.astro';
+import { ajustes } from '../lib/catalogo';
+import { href } from '../lib/sitio';
+---
+<Sitio titulo={`Sin conexión | ${ajustes.nombre}`} noindex>
+  <section class="message">
+    <h1>Estás sin conexión</h1>
+    <p>Los perfumes que ya abriste siguen disponibles. Cuando vuelva internet podrás ver el resto.</p>
+    <a class="btn btn--main" href={href()}>Volver al inicio</a>
+  </section>
+</Sitio>
